@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استضافة المواقع</title>
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+  body{margin:0;font-family:'Segoe UI',Tahoma,sans-serif;background:#0f172a;color:#e2e8f0}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px}
+  h1{font-size:22px;margin:0 0 6px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:none;border-radius:12px;
+       font-size:15px;font-weight:600;cursor:pointer;color:#fff;transition:.15s}
+  .btn-green{background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 6px 18px rgba(34,197,94,.35)}
+  .btn-green:hover{transform:translateY(-1px);filter:brightness(1.08)}
+  .btn-red{background:#dc2626}
+  .btn-gray{background:#334155}
+  .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:12px}
+  .card h3{margin:0 0 6px;font-size:17px;color:#22c55e}
+  .row{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#94a3b8}
+  .actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .actions a,.actions button{font-size:13px;padding:7px 12px;border-radius:9px;border:none;cursor:pointer;text-decoration:none}
+  .empty{text-align:center;padding:60px 20px;color:#64748b}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:999}
+  .modal.show{display:flex}
+  .modal-box{background:#1e293b;border-radius:16px;padding:22px;max-width:480px;width:100%;border:1px solid #334155}
+  .modal-box h2{margin:0 0 14px;font-size:18px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;color:#94a3b8;margin-bottom:6px}
+  .field input[type=text],.field input[type=file]{width:100%;padding:10px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;box-sizing:border-box}
+  .hint{font-size:12px;color:#64748b;margin-top:6px}
+  .msg{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:8px;display:none}
+  .msg.ok{background:rgba(34,197,94,.15);color:#4ade80;display:block}
+  .msg.err{background:rgba(239,68,68,.15);color:#f87171;display:block}
+  .drop{border:2px dashed #334155;border-radius:12px;padding:18px;text-align:center;font-size:13px;color:#94a3b8;cursor:pointer}
+  .drop.on{border-color:#22c55e;background:rgba(34,197,94,.07)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:#0f172a;border:1px solid #334155;color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>🌐 استضافة المواقع</h1>
+      <div style="font-size:13px;color:#64748b">ارفع مشروعك (ZIP أو ملف مفرد) وشغّله على رابط عام.</div>
+    </div>
+    <div>
+      <button class="btn btn-green" onclick="openNew()">➕ موقع جديد</button>
+      <a class="btn btn-gray" href="/dashboard" style="text-decoration:none">↩ رجوع</a>
+    </div>
+  </div>
+
+  <div id="list"><div class="empty">جارٍ التحميل…</div></div>
+</div>
+
+<!-- نافذة إنشاء موقع -->
+<div class="modal" id="modalNew">
+  <div class="modal-box">
+    <h2>➕ إنشاء موقع جديد</h2>
+    <div class="field">
+      <label>اسم الموقع (يظهر في الرابط)</label>
+      <input type="text" id="newTitle" placeholder="مثال: my-shop" maxlength="80">
+    </div>
+    <div class="msg" id="newMsg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-gray" onclick="closeModal('modalNew')">إلغاء</button>
+      <button class="btn btn-green" onclick="createSite()">إنشاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة رفع ملف -->
+<div class="modal" id="modalUpload">
+  <div class="modal-box">
+    <h2>⬆ رفع ملفات إلى: <span id="upTitle" style="color:#22c55e"></span></h2>
+    <div class="drop" id="dropZone">
+      📦 اسحب ملف ZIP أو ملفاً مفرداً هنا، أو اضغط للاختيار
+    </div>
+    <input type="file" id="fileInput" style="display:none">
+    <div class="hint">
+      ZIP: يُفك تلقائياً. ملف مفرد: يُرفع كما هو (html/php/py/js/css/json…).
+      إن رفعت <code>index.html</code> أو <code>index.php</code> سيظهر تلقائياً كصفحة رئيسية.
+    </div>
+    <div class="msg" id="upMsg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-gray" onclick="closeModal('modalUpload')">إغلاق</button>
+      <button class="btn btn-green" id="uploadBtn" onclick="doUpload()" disabled>رفع</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentSlug = null;
+
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function openNew(){ document.getElementById('newTitle').value=''; const m=document.getElementById('newMsg'); m.className='msg'; m.textContent=''; document.getElementById('modalNew').classList.add('show'); document.getElementById('newTitle').focus(); }
+
+function showMsg(id,text,ok){ const m=document.getElementById(id); m.className='msg '+(ok?'ok':'err'); m.textContent=text; }
+
+async function loadSites(){
+  const el = document.getElementById('list');
+  try{
+    const r = await fetch('/api/websites');
+    const j = await r.json();
+    if(!j.success || !j.websites.length){
+      el.innerHTML = '<div class="empty">لا توجد مواقع بعد. اضغط <b>➕ موقع جديد</b> للبدء.</div>';
+      return;
+    }
+    el.innerHTML = j.websites.map(w=>`
+      <div class="card">
+        <h3>${escapeHtml(w.title)}</h3>
+        <div class="row">
+          <span class="badge">${escapeHtml(w.kind)}</span>
+          <span>📄 ${w.files} ملف</span>
+          <span>💾 ${w.size}</span>
+          <span>🔗 <a style="color:#22c55e" target="_blank" href="${w.url}">${location.origin}${w.url}</a></span>
+        </div>
+        <div class="actions">
+          <button class="btn-green" style="border-radius:9px" onclick="openUpload('${w.slug}','${escapeAttr(w.title)}')">⬆ رفع ملفات</button>
+          <a class="btn-gray" style="text-decoration:none;color:#fff;padding:7px 12px;border-radius:9px" href="${w.url}" target="_blank">🌐 فتح الموقع</a>
+          <button class="btn-red" onclick="delSite('${w.slug}')">🗑 حذف</button>
+        </div>
+      </div>`).join('');
+  }catch(e){
+    el.innerHTML = '<div class="empty">فشل تحميل المواقع</div>';
+  }
+}
+
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s){ return escapeHtml(s).replace(/'/g,'&#39;'); }
+
+async function createSite(){
+  const title = document.getElementById('newTitle').value.trim();
+  if(!title){ showMsg('newMsg','أدخل اسم الموقع',false); return; }
+  const r = await fetch('/api/websites/create',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({title})
+  });
+  const j = await r.json();
+  if(j.success){
+    closeModal('modalNew');
+    loadSites();
+    openUpload(j.slug, title);
+  }else{
+    showMsg('newMsg', j.message||'فشل', false);
+  }
+}
+
+function openUpload(slug,title){
+  currentSlug = slug;
+  document.getElementById('upTitle').textContent = title || slug;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('dropZone').textContent = '📦 اسحب ملف ZIP أو ملفاً مفرداً هنا، أو اضغط للاختيار';
+  const m = document.getElementById('upMsg'); m.className='msg'; m.textContent='';
+  document.getElementById('uploadBtn').disabled = true;
+  document.getElementById('modalUpload').classList.add('show');
+}
+
+// ربط السحب والإفلات
+document.getElementById('dropZone').addEventListener('click', ()=>document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(f){
+    document.getElementById('dropZone').textContent = '📎 ' + f.name + '  (' + (f.size/1024/1024).toFixed(2) + ' MB)';
+    document.getElementById('uploadBtn').disabled = false;
+  }
+});
+['dragover','dragenter'].forEach(ev=>{
+  document.getElementById('dropZone').addEventListener(ev, e=>{ e.preventDefault(); e.currentTarget.classList.add('on'); });
+});
+['dragleave','drop'].forEach(ev=>{
+  document.getElementById('dropZone').addEventListener(ev, e=>{ e.preventDefault(); e.currentTarget.classList.remove('on'); });
+});
+document.getElementById('dropZone').addEventListener('drop', e=>{
+  const f = e.dataTransfer.files[0];
+  if(f){
+    const dt = new DataTransfer(); dt.items.add(f);
+    document.getElementById('fileInput').files = dt.files;
+    document.getElementById('dropZone').textContent = '📎 ' + f.name + '  (' + (f.size/1024/1024).toFixed(2) + ' MB)';
+    document.getElementById('uploadBtn').disabled = false;
+  }
+});
+
+async function doUpload(){
+  if(!currentSlug){ return; }
+  const f = document.getElementById('fileInput').files[0];
+  if(!f){ showMsg('upMsg','اختر ملفاً',false); return; }
+  const fd = new FormData(); fd.append('file', f);
+  const btn = document.getElementById('uploadBtn'); btn.disabled = true; btn.textContent = 'جارٍ الرفع…';
+  try{
+    const r = await fetch('/api/websites/'+encodeURIComponent(currentSlug)+'/upload',{
+      method:'POST', body: fd
+    });
+    const j = await r.json();
+    if(j.success){
+      showMsg('upMsg', j.message, true);
+      setTimeout(()=>{ closeModal('modalUpload'); loadSites(); }, 900);
+    }else{
+      showMsg('upMsg', j.message||'فشل الرفع', false);
+    }
+  }catch(e){
+    showMsg('upMsg','خطأ في الاتصال',false);
+  }finally{
+    btn.disabled = false; btn.textContent = 'رفع';
+  }
+}
+
+async function delSite(slug){
+  if(!confirm('حذف الموقع نهائياً؟')) return;
+  const r = await fetch('/api/websites/'+encodeURIComponent(slug)+'/delete',{method:'POST'});
+  const j = await r.json();
+  if(j.success) loadSites(); else alert(j.message||'فشل الحذف');
+}
+
+loadSites();
+</script>
+</body>
+</html>
